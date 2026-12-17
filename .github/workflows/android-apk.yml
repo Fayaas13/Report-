@@ -11,53 +11,44 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout Repository
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
+      # 3. Setup Android SDK
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
 
+      # 4. Install Android SDK Packages
       - name: Install Android SDK
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      # 5. Find Android Project
       - name: Find Android Project
         run: |
-          PROJECT_DIR=$(find . -name settings.gradle -not -path '*/.gradle/*' -printf '%h\n' | head -n 1)
+          PROJECT_DIR=$(find . -type f -name gradlew \
+            -not -path './.gradle/*' | head -n 1 | xargs dirname)
+
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Android project not found"
+            echo "ERROR: Gradle wrapper not found!"
             exit 1
           fi
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-            - name: Check Android Project
-        run: |
-          cd "$PROJECT_DIR"
-          ls -la
-          ls -la app
+          echo "Android project found: $PROJECT_DIR"
 
-      - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle --no-daemon :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MASTER-AZAZEL-REPORT-APK
-          path: '**/app/build/outputs/apk/debug/app-debug.apk'
-          if-no-files-found: error
+      # 6. Check Project Files
+      - name: Check Android Project
