@@ -15,40 +15,59 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout Repository
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      # 4. Install Android SDK Packages
       - name: Install Android SDK
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      # 5. Find Android Project
       - name: Find Android Project
         run: |
-          PROJECT_DIR=$(find . -type f -name gradlew \
-            -not -path './.gradle/*' | head -n 1 | xargs dirname)
+          PROJECT_DIR=$(find . -type f -name gradlew | head -n 1 | xargs dirname)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: Gradle wrapper not found!"
+            echo "ERROR: Gradle wrapper not found"
             exit 1
           fi
 
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          echo "Android project found: $PROJECT_DIR"
-
-      # 6. Check Project Files
       - name: Check Android Project
+        run: |
+          cd "$PROJECT_DIR"
+
+          if [ ! -d app ]; then
+            echo "ERROR: app module not found"
+            exit 1
+          fi
+
+          if [ ! -f gradlew ]; then
+            echo "ERROR: Gradle wrapper not found"
+            exit 1
+          fi
+
+          ls -la
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MASTER-AZAZEL-REPORT-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
