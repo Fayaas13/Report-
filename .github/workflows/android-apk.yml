@@ -44,10 +44,16 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle --no-daemon assembleDebug
+      - name: Check Android Project
+  run: |
+    cd "$PROJECT_DIR"
+    ls -la
+    ls -la app
+
+- name: Build APK
+  run: |
+    cd "$PROJECT_DIR"
+    gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
